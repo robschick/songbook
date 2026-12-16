@@ -460,18 +460,18 @@ const pdel=async k=>{const d=await idb();return new Promise(r=>{const t=d.transa
 const pkeys=async()=>{try{const d=await idb();return await new Promise(r=>{const q=d.transaction('photos').objectStore('photos').getAllKeys();q.onsuccess=()=>r(q.result);q.onerror=()=>r([])})}catch(e){return []}};
 
 /* ---------- Apple previews (iTunes Search API, JSONP) ---------- */
-let tracks=load('sb.tracks2',{});
+let tracks=load('sb.tracks3',{});
 const jsonp=url=>new Promise((res,rej)=>{const cb='sbcb'+Math.random().toString(36).slice(2);const s=document.createElement('script');const done=()=>{clearTimeout(to);delete window[cb];s.remove()};const to=setTimeout(()=>{done();rej(new Error('timeout'))},12000);window[cb]=d=>{done();res(d)};s.onerror=()=>{done();rej(new Error('network'))};s.src=url+'&callback='+cb;document.head.appendChild(s)});
 async function resolveTrack(song){
   const c=tracks[song.id];
   if(c&&Date.now()-c.ts<5*864e5)return c;
   const d=await jsonp('https://itunes.apple.com/search?media=music&entity=song&limit=25&country=US&term='+encodeURIComponent(song.q));
   const hits=(d.results||[]).filter(r=>r.previewUrl&&norm(r.trackName).includes(song.m));
-  const sc=r=>(norm(r.trackName).startsWith(song.m)?1:0)+(song.a&&norm(r.artistName).includes(song.a)?2:0)+(song.c&&norm(r.collectionName).includes(song.c)?2:0)-(/karaoke|tribute|instrumental|cover/i.test(r.artistName+' '+r.collectionName)?5:0);
+  const sc=r=>(norm(r.trackName).startsWith(song.m)?1:0)+(song.a&&norm(r.artistName).includes(song.a)?2:0)+(song.c&&norm(r.collectionName).includes(song.c)?2:0)-(/karaoke|tribute|instrumental|cover|natalie/i.test(r.artistName+' '+r.collectionName)?5:0)-(/\blive\b|\(live/i.test(r.trackName+' '+r.collectionName)?3:0);
   const pick=hits.sort((x,y)=>sc(y)-sc(x))[0];
   if(!pick)return null;
   const t={url:pick.previewUrl,art:(pick.artworkUrl100||'').replace('100x100bb','600x600bb'),artist:pick.artistName,album:pick.collectionName,ts:Date.now()};
-  tracks[song.id]=t;save('sb.tracks2',tracks);return t;
+  tracks[song.id]=t;save('sb.tracks3',tracks);return t;
 }
 
 /* ---------- sound and voice ---------- */
